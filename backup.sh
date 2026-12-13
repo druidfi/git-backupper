@@ -52,14 +52,18 @@ function backup_repo {
   info "- Cloning repository..."
   quiet git_mirror "$2" "${dir}/repository" || return 1
 
+  # Issues are best-effort: e.g. repos with issues disabled answer 404 for comments.
+  # The repository itself is still archived, the failure is only a warning.
   if [ "${SKIP_ISSUES}" != "true" ] ; then
     info "- Download issues as JSON..."
-    dump_json "repos/$2/issues?state=all&per_page=100" "${dir}/issues.json" || return 1
+    dump_json "repos/$2/issues?state=all&per_page=100" "${dir}/issues.json" \
+      || { rm -f "${dir}/issues.json" ; warning "- Could not download issues, continuing..." ; }
   fi
 
   if [ "${SKIP_ISSUE_COMMENTS}" != "true" ] ; then
     info "- Download issue comments as JSON..."
-    dump_json "repos/$2/issues/comments?per_page=100" "${dir}/issue-comments.json" || return 1
+    dump_json "repos/$2/issues/comments?per_page=100" "${dir}/issue-comments.json" \
+      || { rm -f "${dir}/issue-comments.json" ; warning "- Could not download issue comments, continuing..." ; }
   fi
 
   info "- Cloning wiki..."
